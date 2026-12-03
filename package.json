@@ -1,0 +1,32 @@
+{
+  "name": "humanless-packages",
+  "private": true,
+  "description": "Monorepo for the Humanless npm packages: humanless (SDK + CLI) and @usehumanless/playwright. Not published itself.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/usehumanless/humanless-js.git"
+  },
+  "homepage": "https://usehumanless.com/docs/sdk",
+  "engines": {
+    "node": ">=18"
+  },
+  "workspaces": [
+    "humanless",
+    "playwright"
+  ],
+  "scripts": {
+    "build": "npm run build -w humanless && npm run build -w @usehumanless/playwright",
+    "test": "npm test -w humanless && npm test -w @usehumanless/playwright",
+    "typecheck": "npm run typecheck -w humanless && npm run typecheck -w @usehumanless/playwright",
+    "pack:dry": "npm pack --dry-run -w humanless && npm pack --dry-run -w @usehumanless/playwright",
+    "check": "npm run build && npm run typecheck && npm test && npm run pack:dry"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^18.19.0",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "name": "humanless",
+  "version": "0.1.0",
+  "description": "Verification inbox for E2E tests and AI agents testing apps you own: disposable email inboxes, TOTP codes and parsed OTPs/magic links over a push-based wait. SDK + `npx humanless` CLI + MCP setup.",
+  "keywords": [
+    "otp",
+    "2fa",
+    "email-testing",
+    "sms-testing",
+    "totp",
+    "playwright",
+    "e2e",
+    "mcp",
+    "ai-agents",
+    "magic-link",
+    "verification",
+    "cli",
+    "cypress",
+    "qa",
+    "browser-agent",
+    "humanless"
+  ],
+  "homepage": "https://usehumanless.com/docs/sdk",
+  "bugs": {
+    "url": "https://github.com/usehumanless/humanless-js/issues",
+    "email": "hello@usehumanless.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/usehumanless/humanless-js.git",
+    "directory": "packages/humanless"
+  },
+  "license": "MIT",
+  "author": "Ninety Nine Oranges (https://usehumanless.com)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "humanless": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skill",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
