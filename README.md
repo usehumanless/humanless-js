@@ -23,7 +23,7 @@ npm i -D humanless                    # SDK + CLI
 npm i -D @usehumanless/playwright     # optional Playwright fixture
 ```
 
-Get an API key (`hl_live_...`) at https://api.usehumanless.com/app and set it as `HUMANLESS_API_KEY`. Identities are paid from prepaid credits (from $20, no subscription) or covered by a Builder/Pro plan. See [pricing](https://usehumanless.com/pricing.md).
+Get an API key (`hl_live_...`) at https://api.usehumanless.com/app and set it as `HUMANLESS_API_KEY`. Identities are paid from prepaid credits (from $20, no subscription). See [pricing](https://usehumanless.com/pricing.md).
 
 ## Quickstart
 

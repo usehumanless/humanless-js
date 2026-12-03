@@ -58,11 +58,11 @@ export const EXIT = { ok: 0, error: 1, usage: 2, timeout: 3 } as const;
 export const HINTS: Record<string, string> = {
   unauthorized: `Set ${KEY_ENV} to a valid key (hl_live_...). Create one at ${DASHBOARD_URL}.`,
   payment_required:
-    'SMS identities need a paid plan (Builder/Pro) or prepaid credits. Retry with channels ["email"] or ["totp"], or ask the account owner to upgrade or top up credits.',
+    "SMS identities aren't available on this account (SMS numbers may still be coming soon: see error.details.sms_waitlist_url). Retry with channels [\"email\"] or [\"totp\"], or ask the account owner.",
   credits_exhausted:
-    "This account has no credits left to pay for new identities. Do not retry: ask the account owner to top up credits (from $20, one-off) or subscribe at error.details.billing_url. Existing identities keep working.",
+    "This account has no credits left to pay for new identities. Do not retry: ask the account owner to top up credits (from $20, one-off) at error.details.billing_url. Existing identities keep working.",
   sms_quota_exceeded:
-    "This account's SMS quota is used up and its credits can't pay for more SMS. Do not retry SMS: use channels [\"email\"] or [\"totp\"], or ask the account owner to top up credits or upgrade (error.details.billing_url). Existing SMS identities keep receiving messages.",
+    "This account's SMS quota is used up and its credits can't pay for more SMS. Do not retry SMS: use channels [\"email\"] or [\"totp\"], or ask the account owner to top up credits (error.details.billing_url). Existing SMS identities keep receiving messages.",
   not_found: "Check the identity_id (it must come from `humanless create` / the API with the same API key).",
   identity_ended: "This identity was deleted or expired. Run `humanless create` to get a new one.",
   channel_not_enabled: 'This identity does not have that channel. Use --channel any, or create a new identity that includes it.',
