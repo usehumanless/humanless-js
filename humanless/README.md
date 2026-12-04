@@ -48,8 +48,11 @@ Prefer a fixture? `npm i -D @usehumanless/playwright` gives every test an auto-d
 | `getTotp(identityId)` | `{ code, seconds_remaining }` for the identity's TOTP secret (30 s period). |
 | `getIdentity(identityId)` / `deleteIdentity(identityId)` | Read / delete (idempotent). |
 | `withIdentity(hl, opts, fn)` | Create, run `fn`, always delete. |
+| `listIdentities({ status?, limit?, cursor? })` | `GET /v1/identities`: the identities this key can use, newest first. |
+| `createKey({ agent_name?, scope?, identity_ids?, permissions?, expires_at? })` / `listKeys()` / `revokeKey(id)` | Scoped keys for agents: limit a key to specific identities and to `read` + `totp`. Needs your full account key. The new `key` is shown once. |
+| `audit({ identityId?, action?, since?, until?, limit?, cursor? })` | `GET /v1/audit`: who read which code, when, over REST/MCP/dashboard. Codes and bodies are never logged. |
 
-Errors throw `HumanlessError` with `status`, `code` (for example `unauthorized`, `credits_exhausted`, `rate_limited`, `identity_ended`), `retryAfterSeconds` and `details`. A wait that runs out of time throws `HumanlessTimeoutError` (status 408).
+Errors throw `HumanlessError` with `status`, `code` (for example `unauthorized`, `credits_exhausted`, `rate_limited`, `identity_ended`), `retryAfterSeconds` and `details`. `err.isForbidden` is true when the key lacks a permission (`details.required_permission`); don't retry with the same key. A wait that runs out of time throws `HumanlessTimeoutError` (status 408).
 
 Pass `since` (Unix ms, taken just before you trigger the send) so the wait is race-free and repeatable.
 

@@ -1,0 +1,41 @@
+name: Release
+
+# Publishes both npm packages with provenance when a v* tag is pushed (e.g. `git tag v0.1.1 && git push --tags`).
+# Needs the repository secret NPM_TOKEN (an npm automation token for the publishing account).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write # npm provenance (sigstore)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Tag matches package versions
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          for p in humanless playwright; do
+            V=$(node -p "require('./$p/package.json').version")
+            [ "$V" = "$TAG" ] || { echo "::error::$p/package.json is $V but the tag is v$TAG"; exit 1; }
+          done
+      - name: Publish humanless
+        working-directory: humanless
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish @usehumanless/playwright
+        working-directory: playwright
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

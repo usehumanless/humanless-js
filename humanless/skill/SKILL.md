@@ -15,7 +15,7 @@ Humanless gives each test a disposable identity (an email inbox, and optionally 
 
 ## Pick the interface
 
-- **You are driving a browser yourself** (Playwright MCP, Chrome, computer use): use the MCP tools `create_verification_identity` -> fill the form -> `wait_for_verification_code` -> `get_totp_code` (2FA) -> `delete_verification_identity`.
+- **You are driving a browser yourself** (Playwright MCP, Chrome, computer use): use the MCP tools `create_verification_identity` -> fill the form -> `wait_for_verification_code` -> `get_totp_code` (2FA) -> `delete_verification_identity`. If your API key was given specific identities (a scoped agent key), call `list_identities` first and use those instead of creating new ones.
 - **You are writing test code**: use the `humanless` npm package (or `@usehumanless/playwright`). Zero dependencies, Node 18+.
 - **Shell only**: `npx humanless create|wait|totp|delete` or curl.
 

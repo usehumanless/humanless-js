@@ -1,6 +1,6 @@
 {
   "name": "humanless",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Verification inbox for E2E tests and AI agents testing apps you own: disposable email inboxes, TOTP codes and parsed OTPs/magic links over a push-based wait. SDK + `npx humanless` CLI + MCP setup.",
   "keywords": [
     "otp",
@@ -28,7 +28,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/usehumanless/humanless-js.git",
-    "directory": "packages/humanless"
+    "directory": "humanless"
   },
   "license": "MIT",
   "author": "Ninety Nine Oranges (https://usehumanless.com)",
