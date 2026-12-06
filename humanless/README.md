@@ -59,6 +59,48 @@ Errors throw `HumanlessError` with `status`, `code` (for example `unauthorized`,
 
 Pass `since` (Unix ms, taken just before you trigger the send) so the wait is race-free and repeatable.
 
+## Webhooks
+
+Team and Scale plans can get a signed HTTPS request when a code arrives, an identity is created or deleted, or a code
+needs the owner's approval. Verify each request with the endpoint's signing secret (shown once when you add it). Pass
+the raw body, not a re-serialized object:
+
+```ts
+import express from "express";
+import { verifyWebhook, WebhookVerificationError } from "humanless";
+
+app.post("/humanless", express.raw({ type: "application/json" }), (req, res) => {
+  try {
+    const event = verifyWebhook(req.body, req.get("Humanless-Signature"), process.env.HUMANLESS_WEBHOOK_SECRET!);
+    if (event.type === "message.received") console.log(event.data.code);
+    res.sendStatus(200);
+  } catch (e) {
+    if (e instanceof WebhookVerificationError) return res.status(400).send(e.reason);
+    throw e;
+  }
+});
+```
+
+`verifyWebhook` is synchronous and has no dependencies, so it works the same in Node, Deno, Bun and edge runtimes.
+Retries reuse the event `id`: use it to de-duplicate. Docs: https://usehumanless.com/docs/webhooks
+
+## Human approval
+
+Identities created with `require_approval: true` hold every code and link until the account owner approves it in the
+dashboard (or from Slack). The wait methods keep waiting through it:
+
+```ts
+const id = await hl.createIdentity({ require_approval: true });
+const { code } = await hl.waitForCode({
+  identityId: id.identity_id,
+  timeout: 600,
+  onApprovalPending: (p) => console.log(`Waiting for the owner: ${p.approval.review_url}`),
+});
+```
+
+A denial throws `HumanlessError` with code `approval_denied`; a request nobody answers within 10 minutes throws
+`approval_expired`. Docs: https://usehumanless.com/docs/approvals
+
 ## CLI
 
 Every command prints one line of JSON (or one bare value with `--field`), so agents and shell scripts can use it cheaply.

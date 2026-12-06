@@ -9,6 +9,17 @@
  * Works in Node 18+, Deno, Bun and browsers (anything with global fetch).
  */
 
+export {
+  verifyWebhook,
+  WebhookVerificationError,
+  WEBHOOK_SIGNATURE_HEADER,
+  DEFAULT_WEBHOOK_TOLERANCE_SECONDS,
+  type WebhookEvent,
+  type WebhookEventType,
+  type WebhookVerificationReason,
+  type VerifyWebhookOptions,
+} from "./webhook.js";
+
 export type IdentityChannel = "email" | "sms" | "totp";
 export type WaitChannel = "any" | "email" | "sms";
 
@@ -23,6 +34,11 @@ export interface Identity {
   declared_platforms?: string[];
   /** Set while abuse controls paused this identity. */
   paused?: { paused_at: string; reason: string | null } | null;
+  /**
+   * Codes and links for this identity are held until the account owner approves each one in the dashboard (or
+   * Slack). Present where the server has human approval turned on.
+   */
+  require_approval?: boolean;
   status: "active" | "deleted" | "expired";
   expires_at: string;
   created_at: string;
@@ -123,6 +139,29 @@ export interface Message {
   subject: string | null;
   received_at: string;
   raw_snippet: string;
+  /** On a message the owner approved: the approval that released it. */
+  approval?: Approval;
+}
+
+/** A human approval request for a code or link (identities with require_approval). */
+export interface Approval {
+  approval_id: string;
+  status: "pending" | "approved" | "denied" | "expired";
+  expires_at: string;
+  /** Dashboard page where the owner approves or denies. */
+  review_url: string;
+}
+
+/**
+ * What GET /wait answers (HTTP 202) while a code is held for the owner's approval. code/url/subject are null until
+ * the owner approves; the wait methods keep waiting through this and call `onApprovalPending` once per request.
+ */
+export interface ApprovalPending extends Omit<Message, "code" | "url" | "subject" | "approval"> {
+  status: "approval_pending";
+  code: null;
+  url: null;
+  subject: null;
+  approval: Approval;
 }
 
 export interface TotpCode {
@@ -318,6 +357,8 @@ export interface CreateIdentityOptions {
   domain?: string;
   /** Lifetime in seconds (server default 1h). */
   ttl_seconds?: number;
+  /** Hold every code/link until the account owner approves it (where the server has human approval turned on). */
+  require_approval?: boolean;
 }
 
 export interface WaitOptions {
@@ -333,6 +374,12 @@ export interface WaitOptions {
   since?: number | Date;
   /** Abort the wait early. */
   signal?: AbortSignal;
+  /**
+   * Called once per approval request when the identity requires approval and the code is waiting for the owner
+   * (e.g. log `pending.approval.review_url`). The wait keeps going until the owner decides: approved returns the
+   * message, denied throws HumanlessError code "approval_denied", expired (10 min) throws "approval_expired".
+   */
+  onApprovalPending?: (pending: ApprovalPending) => void;
 }
 
 export interface HumanlessOptions {
@@ -907,6 +954,7 @@ export class Humanless {
     const deadline = Date.now() + totalSeconds * 1000;
     const since = opts.since instanceof Date ? opts.since.getTime() : opts.since;
     let seenUntil: string | null = null; // with `since`, skip messages already rejected by `accept`
+    const notified = new Set<string>();
     for (;;) {
       const remaining = (deadline - Date.now()) / 1000;
       if (remaining <= 0) throw new HumanlessTimeoutError(totalSeconds);
@@ -918,9 +966,9 @@ export class Humanless {
         const s = seenUntil ? Math.max(since, Date.parse(seenUntil) + 1) : since;
         q.set("since", String(Math.floor(s)));
       }
-      let msg: Message;
+      let msg: Message | ApprovalPending;
       try {
-        msg = await this.#request<Message>(
+        msg = await this.#request<Message | ApprovalPending>(
           "GET",
           `/v1/identities/${encodeURIComponent(opts.identityId)}/wait?${q}`,
           undefined,
@@ -930,12 +978,24 @@ export class Humanless {
         if (e instanceof HumanlessError && e.status === 408) continue; // round timed out; deadline check above
         throw e;
       }
+      if (isApprovalPending(msg)) {
+        // Held for the owner. Keep waiting (the server answers again when they decide) without skipping past it.
+        if (!notified.has(msg.approval.approval_id)) {
+          notified.add(msg.approval.approval_id);
+          opts.onApprovalPending?.(msg);
+        }
+        continue;
+      }
       if (accept(msg)) return msg;
       seenUntil = msg.received_at;
     }
   }
 }
 
+/** True for the 202 "approval_pending" answer of GET /wait. */
+export function isApprovalPending(m: Message | ApprovalPending): m is ApprovalPending {
+  return (m as ApprovalPending).status === "approval_pending";
+}
 /** Origin for the URL path: a URL object or a full URL keeps only scheme + host (the API normalizes the rest). */
 function siteOrigin(origin: SiteOrigin): string {
   if (origin instanceof URL) return origin.origin;
