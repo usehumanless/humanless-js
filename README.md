@@ -11,8 +11,8 @@
 
 | Package | What it is |
 | --- | --- |
-| [`humanless`](humanless/) | Zero-dependency TypeScript SDK (Node 18+, Deno, Bun, browsers) and the `npx humanless` CLI (`init`, `doctor`, `create`, `wait`, `totp`, `delete`) |
-| [`@usehumanless/playwright`](playwright/) | Playwright fixture: every test gets an auto-deleted `identity` with `waitForCode`, `waitForLink` and `totp()` |
+| [`humanless`](humanless/) | Zero-dependency TypeScript SDK (Node 18+, Deno, Bun, browsers) and the `npx humanless` CLI (`init`, `doctor`, `create`, `wait`, `totp`, `delete`, `dev`) |
+| [`@usehumanless/playwright`](playwright/) | Zero-config Playwright fixture: every test gets an auto-deleted `inbox` with `inbox.email`, `await inbox.code()`, `await inbox.link()` and TOTP helpers |
 
 Python? `pip install humanless`, see [usehumanless/humanless-python](https://github.com/usehumanless/humanless-python).
 
@@ -23,7 +23,7 @@ npm i -D humanless                    # SDK + CLI
 npm i -D @usehumanless/playwright     # optional Playwright fixture
 ```
 
-Get an API key (`hl_live_...`) at https://api.usehumanless.com/app and set it as `HUMANLESS_API_KEY`. Identities are paid from prepaid credits (from $20, no subscription). See [pricing](https://usehumanless.com/pricing.md).
+Get an API key (`hl_live_...`) at https://api.usehumanless.com/app and set it as `HUMANLESS_API_KEY`. Pay as you go from prepaid credits ($0.06 per identity, $0.75 per 1,000 emails, top-ups from $10) or a Starter / Team / Scale plan from $17/month. See [pricing](https://usehumanless.com/pricing.md).
 
 ## Quickstart
 
@@ -44,19 +44,21 @@ await withIdentity(hl, { channels: ["email"] }, async (id) => {
 
 ### Playwright fixture
 
+Zero config: set `HUMANLESS_API_KEY` and swap the import.
+
 ```ts
 import { test, expect } from "@usehumanless/playwright";
 
-test("sign up with an email code", async ({ page, identity }) => {
+test("signup", async ({ page, inbox }) => {
   await page.goto("http://localhost:3000/signup");
-  await page.getByLabel("Email").fill(identity.email!);
-  const since = Date.now();
-  await page.getByRole("button", { name: "Send code" }).click();
-  const { code } = await identity.waitForCode({ since });
-  await page.getByLabel("Code").fill(code);
+  await page.fill("#email", inbox.email);
+  await page.click("text=Send code");
+  await page.fill("#code", await inbox.code());
   await expect(page.getByText("Welcome")).toBeVisible();
-});
+}); // the inbox is deleted here, pass or fail
 ```
+
+Already extending `test`? `base.extend(humanlessFixtures)` or `mergeTests(yourTest, test)`. See [playwright/README.md](playwright/README.md).
 
 ### CLI and MCP
 
@@ -67,7 +69,11 @@ npx humanless doctor   # checks the key, then creates and deletes one email iden
 
 Agents that drive a browser can use the remote MCP server at `https://api.usehumanless.com/mcp`. See [usehumanless/mcp](https://github.com/usehumanless/mcp) and the [MCP docs](https://usehumanless.com/docs/mcp).
 
-Email and TOTP work today. SMS (dedicated receive-only US numbers) is coming soon.
+Email and TOTP (including imported authenticators) work today. SMS comes later as an add-on.
+
+### Local development
+
+`npx humanless dev` starts a local mail catcher with the same API (SMTP on `localhost:2525`, API and inbox page on `http://localhost:4010`; email and TOTP). Point your app's SMTP at `localhost:2525`, set `HUMANLESS_BASE_URL=http://localhost:4010` and any `HUMANLESS_API_KEY` (for example `hl_dev_local`), and your tests run locally without an account. In CI, leave `HUMANLESS_BASE_URL` unset and use a real key: the same tests hit the hosted API. See [humanless/README.md](humanless/README.md#local-development-npx-humanless-dev).
 
 ## Develop
 

@@ -4,6 +4,7 @@
  * received at/after `since` or 408 timeout, DELETE idempotent, errors as { error: { code, message, details? } }.
  */
 import type { Identity, Message } from "../src/index.js";
+import { FakeVault } from "./fake-vault.js";
 
 export interface Call {
   method: string;
@@ -19,6 +20,8 @@ export class FakeApi {
   identities = new Map<string, Identity>();
   inbox = new Map<string, (Message & { consumed?: boolean })[]>();
   totpQueue: { code: string; seconds_remaining: number }[] = [];
+  /** Saved logins and sessions (test/fake-vault.ts); `vault.secrets = false` simulates a key without "secrets". */
+  vault = new FakeVault();
   /** Force the next request to fail with this status/body. */
   failNext?: { status: number; code: string; message: string; details?: Record<string, unknown>; retryAfter?: number };
   private n = 0;
@@ -58,6 +61,8 @@ export class FakeApi {
       this.failNext = undefined;
       return err(f.status, f.code, f.message, f.details, f.retryAfter);
     }
+    const v = this.vault.handle(url.pathname, method, body, this.identities);
+    if (v) return v;
     const m = /^\/v1\/identities(?:\/([^/]+))?(?:\/(wait|totp))?$/.exec(url.pathname);
     if (!m) return err(404, "route_not_found", "No such API route");
     const [, id, sub] = m;

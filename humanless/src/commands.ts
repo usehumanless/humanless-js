@@ -49,6 +49,8 @@ export interface CliIO {
   onPath?: (bin: string) => boolean;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** `humanless dev` runs until this resolves. Default: SIGINT / SIGTERM. */
+  untilStopped?: () => Promise<void>;
 }
 
 /** Exit codes: 0 ok, 1 API/other error, 2 usage error, 3 wait timed out. */
@@ -59,8 +61,14 @@ export const HINTS: Record<string, string> = {
   unauthorized: `Set ${KEY_ENV} to a valid key (hl_live_...). Create one at ${DASHBOARD_URL}.`,
   payment_required:
     "SMS identities aren't available on this account (SMS numbers may still be coming soon: see error.details.sms_waitlist_url). Retry with channels [\"email\"] or [\"totp\"], or ask the account owner.",
+  plan_limit:
+    "The plan's limit on identities active at the same time is reached. Run `humanless delete <id>` on identities you have finished with, then retry; otherwise stop and tell the user the plan can be upgraded at error.details.upgrade_url.",
+  email_quota_exceeded:
+    "The plan's included emails are used up and credits can't pay for more. Existing identities keep receiving mail, but no new identity can be created: reuse an existing identity, or stop and tell the user to top up credits or upgrade at error.details.billing_url.",
+  plan_upgrade_required:
+    "This feature is part of the Team and Scale plans. Do not retry: tell the user it needs an upgrade at error.details.upgrade_url.",
   credits_exhausted:
-    "This account has no credits left to pay for new identities. Do not retry: ask the account owner to top up credits (from $20, one-off) at error.details.billing_url. Existing identities keep working.",
+    "This account has no credits left to pay for new identities. Do not retry: ask the account owner to top up credits (from $10, one-off) or subscribe at error.details.billing_url. Existing identities keep working.",
   sms_quota_exceeded:
     "This account's SMS quota is used up and its credits can't pay for more SMS. Do not retry SMS: use channels [\"email\"] or [\"totp\"], or ask the account owner to top up credits (error.details.billing_url). Existing SMS identities keep receiving messages.",
   not_found: "Check the identity_id (it must come from `humanless create` / the API with the same API key).",
@@ -76,6 +84,9 @@ export const HINTS: Record<string, string> = {
   email_domain_not_configured: "The server operator has not configured an email domain. Retrying will not help.",
   invalid_domain: "Omit --domain to use the default domain, or pass a verified domain on this account.",
   invalid_request: "Fix the arguments and try again.",
+  sms_not_available_locally: "The local catcher (`humanless dev`) is email + TOTP only. Use --channels email or --channels totp.",
+  not_available_locally:
+    "This feature is not part of the local catcher (`humanless dev`). Run it against api.usehumanless.com (unset HUMANLESS_BASE_URL and use a real hl_live_ key).",
   timeout: "Nothing arrived before the deadline. Check the app actually sent to this address, then run `humanless wait` again (with the same --since).",
 };
 
@@ -101,6 +112,15 @@ Identities (output is one line of JSON; --field <name> prints one bare value)
   totp <identity_id>   Current TOTP code; waits for a fresh window if <= 3 s remain (--no-fresh to skip)
   delete <identity_id> Idempotent
 
+Local development (no account, no network)
+  dev                  Local mail catcher with the same API: SMTP on localhost:2525, API + inbox on
+                       http://localhost:4010. Point your app's SMTP there and set
+                       HUMANLESS_BASE_URL=http://localhost:4010 (any key, e.g. hl_dev_local). Email + TOTP.
+    --port <n>           HTTP port (default 4010, env HUMANLESS_DEV_PORT)
+    --smtp-port <n>      SMTP port (default 2525, env HUMANLESS_DEV_SMTP_PORT)
+    --host <addr>        Bind address (default localhost only; 0.0.0.0 to reach it from Docker)
+    --domain <domain>    Domain for new addresses (default humanless.local)
+
 Exit codes: 0 ok, 1 API error (JSON on stderr, with a hint), 2 usage, 3 wait timed out.
 Env: ${KEY_ENV} (required), HUMANLESS_BASE_URL (optional).
 
@@ -109,6 +129,9 @@ Docs: ${DOCS_URL}  MCP: ${MCP_URL}
 `;
 
 class UsageError extends Error {}
+
+/** Recommended key prefix for the local catcher (`humanless dev`), which accepts any key. */
+const DEV_KEY_PREFIX = "hl_dev_";
 
 const json = (v: unknown) => JSON.stringify(v);
 
@@ -139,6 +162,8 @@ export async function run(io: CliIO): Promise<number> {
         return await cmdTotp(io, rest);
       case "delete":
         return await cmdDelete(io, rest);
+      case "dev":
+        return await cmdDev(io, rest);
       default:
         throw new UsageError(`Unknown command "${cmd}". Run \`npx humanless --help\`.`);
     }
@@ -315,7 +340,7 @@ async function cmdDoctor(io: CliIO, args: string[]): Promise<number> {
     out(false, KEY_ENV, `not set (env or ./.env). Run \`npx humanless init\` or get a key at ${DASHBOARD_URL}`);
     return EXIT.error;
   }
-  out(key.startsWith(KEY_PREFIX), KEY_ENV, `${maskKey(key)} from ${fromEnv ? "environment" : ".env"}`);
+  out(key.startsWith(KEY_PREFIX) || key.startsWith(DEV_KEY_PREFIX), KEY_ENV, `${maskKey(key)} from ${fromEnv ? "environment" : ".env"}`);
   const hl = new Humanless({ apiKey: key, baseUrl: io.env.HUMANLESS_BASE_URL, fetch: io.fetch });
   const auth = await checkAuth(hl);
   out(auth.ok, `API ${hl.baseUrl}`, auth.detail);
@@ -341,6 +366,88 @@ async function cmdDoctor(io: CliIO, args: string[]): Promise<number> {
     }
   }
   io.stdout(`\nAll good. MCP endpoint: ${MCP_URL}\n`);
+  return EXIT.ok;
+}
+
+// ---------------------------------------------------------------- dev
+
+function portArg(v: string | undefined, fallback: number, flag: string): number {
+  if (v === undefined || v === "") return fallback;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > 65535) throw new UsageError(`${flag} must be a port number (0-65535)`);
+  return n;
+}
+
+function waitForSignal(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      process.off("SIGINT", done);
+      process.off("SIGTERM", done);
+      resolve();
+    };
+    process.on("SIGINT", done);
+    process.on("SIGTERM", done);
+  });
+}
+
+async function cmdDev(io: CliIO, args: string[]): Promise<number> {
+  const { values, positionals } = parse(args, {
+    port: { type: "string" },
+    "smtp-port": { type: "string" },
+    host: { type: "string" },
+    domain: { type: "string" },
+    quiet: { type: "boolean", short: "q" },
+  });
+  if (positionals.length) throw new UsageError("Usage: humanless dev [--port 4010] [--smtp-port 2525] [--host 127.0.0.1] [--domain humanless.local]");
+  const port = portArg(values.port ?? io.env.HUMANLESS_DEV_PORT, 4010, "--port");
+  const smtpPort = portArg(values["smtp-port"] ?? io.env.HUMANLESS_DEV_SMTP_PORT, 2525, "--smtp-port");
+  const domain = values.domain?.trim().toLowerCase();
+  if (domain !== undefined && !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(domain)) throw new UsageError("--domain must be a domain name like humanless.local");
+  const { startDevServer } = await import("./dev/index.js");
+  const say = (s = "") => io.stdout(s + "\n");
+  let dev;
+  try {
+    dev = await startDevServer({
+      port,
+      smtpPort,
+      host: values.host,
+      domain,
+      onMail: values.quiet
+        ? undefined
+        : (m) => {
+            const got = m.code ? `code ${m.code}` : m.url ? `link ${m.url}` : "no code or link";
+            const where = m.routed ? "" : " (no identity has this address; kept under All mail)";
+            say(`mail  ${m.to.join(", ")}  "${m.subject ?? ""}"  ${got}${where}`);
+          },
+    });
+  } catch (e) {
+    const err = e as NodeJS.ErrnoException & { port?: number };
+    if (err.code === "EADDRINUSE") {
+      io.stderr(`error: port ${err.port ?? ""} is already in use. Is \`humanless dev\` already running? Otherwise pick another with --port / --smtp-port.\n`);
+      return EXIT.error;
+    }
+    throw e;
+  }
+  const smtpHost = new URL(dev.baseUrl).hostname;
+  say(`humanless dev ${VERSION}: local mail catcher, same API as Humanless (email + TOTP)`);
+  say();
+  say(`  Inbox  ${dev.baseUrl}`);
+  say(`  API    ${dev.baseUrl}/v1   (any API key works locally)`);
+  say(`  SMTP   ${smtpHost}:${dev.smtpPort}   (no TLS, any AUTH; mail to any address is accepted)`);
+  say(`  New addresses: <random>@${dev.store.domain}`);
+  say();
+  say("  Point your tests at it:");
+  say(`    export HUMANLESS_BASE_URL=${dev.baseUrl}`);
+  say("    export HUMANLESS_API_KEY=hl_dev_local");
+  say("  Point your app's mailer at it:");
+  say(`    SMTP_HOST=${smtpHost} SMTP_PORT=${dev.smtpPort}  (no TLS, no auth needed)`);
+  say();
+  say("  In CI, leave HUMANLESS_BASE_URL unset and use a real hl_live_ key: the same tests run against api.usehumanless.com.");
+  say("  Mail is kept in memory until you stop this (Ctrl+C).");
+  say();
+  await (io.untilStopped ?? waitForSignal)();
+  await dev.close();
+  say("stopped");
   return EXIT.ok;
 }
 
@@ -426,13 +533,13 @@ async function cmdInit(io: CliIO, args: string[]): Promise<number> {
   if (!key && io.env[KEY_ENV]) [key, keySource] = [io.env[KEY_ENV]!.trim(), "environment"];
   if (!key && readEnvKey(dotenv)) [key, keySource] = [readEnvKey(dotenv)!, ".env"];
   if (!key && io.interactive && !yes) {
-    say(`Get an API key at ${DASHBOARD_URL} (credits from $20, no subscription).`);
+    say(`Get an API key at ${DASHBOARD_URL} (pay as you go from $10 of credits, or plans from $17/month).`);
     key = (await io.prompt(`Paste your API key (${KEY_PREFIX}...), or press Enter to skip: `, { secret: true })).trim() || undefined;
     if (key) keySource = "prompt";
   }
   if (key) {
     say(`API key: ${maskKey(key)} (from ${keySource})`);
-    if (!key.startsWith(KEY_PREFIX)) say(`  warning: Humanless keys start with ${KEY_PREFIX}; check you pasted the right value.`);
+    if (!key.startsWith(KEY_PREFIX) && !key.startsWith(DEV_KEY_PREFIX)) say(`  warning: Humanless keys start with ${KEY_PREFIX}; check you pasted the right value.`);
     if (!values["no-verify"] && !dry) {
       const auth = await checkAuth(new Humanless({ apiKey: key, baseUrl: io.env.HUMANLESS_BASE_URL, fetch: io.fetch }));
       say(auth.ok ? "  key verified against the API" : `  warning: key check failed (${auth.detail})`);

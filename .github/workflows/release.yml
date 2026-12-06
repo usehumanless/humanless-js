@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes both npm packages with provenance when a v* tag is pushed (e.g. `git tag v0.1.1 && git push --tags`).
+# Publishes both npm packages with provenance when a v* tag is pushed (e.g. `git tag v0.2.0 && git push --tags`).
 # Needs the repository secret NPM_TOKEN (an npm automation token for the publishing account).
 on:
   push:

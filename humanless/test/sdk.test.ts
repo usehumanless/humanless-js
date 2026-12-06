@@ -8,9 +8,12 @@ const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("
 
 describe("SDK", () => {
   it("is a verbatim copy of the app repo sdk/index.ts (drift guard, skipped when the app repo is absent)", () => {
-    const upstream = new URL("../../../../humanless/sdk/index.ts", import.meta.url);
+    // HUMANLESS_APP_REPO points at another checkout of the app repo (e.g. a feature-branch worktree).
+    const upstream = process.env.HUMANLESS_APP_REPO
+      ? `${process.env.HUMANLESS_APP_REPO.replace(/\/+$/, "")}/sdk/index.ts`
+      : new URL("../../../../humanless/sdk/index.ts", import.meta.url).pathname;
     if (!existsSync(upstream)) return;
-    expect(sha(new URL("../src/index.ts", import.meta.url).pathname)).toBe(sha(upstream.pathname));
+    expect(sha(new URL("../src/index.ts", import.meta.url).pathname)).toBe(sha(upstream));
   });
 
   it("requires an apiKey and defaults to the production base URL", () => {
@@ -20,6 +23,38 @@ describe("SDK", () => {
     expect(new Humanless({ apiKey: "k" }).baseUrl).toBe("https://api.usehumanless.com");
     expect(new Humanless({ apiKey: "k", baseUrl: "http://x/" }).baseUrl).toBe("http://x");
     if (prev !== undefined) process.env.HUMANLESS_BASE_URL = prev;
+  });
+
+  it("passkeys: register / assert / list / delete hit the documented routes", async () => {
+    const calls: { method: string; path: string; body: unknown }[] = [];
+    const fetch: typeof globalThis.fetch = async (input, init) => {
+      const url = new URL(String(input));
+      calls.push({ method: init?.method ?? "GET", path: url.pathname + url.search, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (url.pathname.endsWith("/assert") && (JSON.parse(String(init!.body)) as { origin: string }).origin === "https://evil.example") {
+        return new Response(JSON.stringify({ error: { code: "passkey_rp_id_mismatch", message: "no", details: { dom_exception: "SecurityError" } } }), { status: 400 });
+      }
+      const body = url.pathname.endsWith("/passkeys?rp_id=example.com") || url.pathname.endsWith("/passkeys") ? { passkeys: [{ passkey_id: "p1" }] } : { passkey_id: "p1", response: { id: "c" } };
+      return new Response(JSON.stringify(body), { status: 200 });
+    };
+    const hl = new Humanless({ apiKey: "k", baseUrl: "http://api.test", fetch });
+    const pk = hl.passkeys("idn");
+    const options = { challenge: "AAAA", rp: { name: "Example" } };
+    expect((await pk.register(options, "https://app.example.com")).response).toEqual({ id: "c" });
+    await pk.assert({ challenge: "AAAA" }, "https://app.example.com", { credentialId: "c" });
+    expect(await pk.list({ rpId: "example.com" })).toEqual([{ passkey_id: "p1" }]);
+    await pk.delete("p1");
+    expect(calls.map((c) => [c.method, c.path])).toEqual([
+      ["POST", "/v1/identities/idn/passkeys/register"],
+      ["POST", "/v1/identities/idn/passkeys/assert"],
+      ["GET", "/v1/identities/idn/passkeys?rp_id=example.com"],
+      ["DELETE", "/v1/identities/idn/passkeys/p1"],
+    ]);
+    expect(calls[0]!.body).toEqual({ options, origin: "https://app.example.com" });
+    expect(calls[1]!.body).toMatchObject({ credential_id: "c" });
+    await expect(hl.assertPasskey("idn", { challenge: "AAAA" }, "https://evil.example")).rejects.toMatchObject({
+      code: "passkey_rp_id_mismatch",
+      details: { dom_exception: "SecurityError" },
+    });
   });
 
   it("creates an identity with Bearer auth and the request body", async () => {

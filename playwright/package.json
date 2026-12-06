@@ -1,12 +1,11 @@
 {
   "name": "@usehumanless/playwright",
-  "version": "0.1.1",
-  "description": "Playwright fixture for Humanless: a disposable verification identity per test (email inbox, optional TOTP), auto-deleted, with waitForCode / waitForLink / totp helpers. For apps you own or are authorized to test.",
+  "version": "0.2.0",
+  "description": "Zero-config Playwright fixture for Humanless: a disposable email inbox per test (inbox.email, await inbox.code(), await inbox.link()) plus TOTP helpers, deleted after each test. For your own apps, or apps you have permission to test.",
   "keywords": [
     "otp",
     "2fa",
     "email-testing",
-    "sms-testing",
     "totp",
     "playwright",
     "e2e",
@@ -64,7 +63,7 @@
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
   "dependencies": {
-    "humanless": "^0.1.1"
+    "humanless": "^0.2.0"
   },
   "peerDependencies": {
     "@playwright/test": ">=1.40.0"

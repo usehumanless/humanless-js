@@ -11,7 +11,7 @@ npm i -D humanless
 npx humanless init      # MCP config for Claude Code, Cursor, VS Code, Codex, Windsurf + .env + agent skill
 ```
 
-Get an API key at https://api.usehumanless.com/app (credits from $20, no subscription) and set `HUMANLESS_API_KEY`.
+Get an API key at https://api.usehumanless.com/app (pay as you go from $10 of credits, or plans from $17/month; [pricing](https://usehumanless.com/pricing.md)) and set `HUMANLESS_API_KEY`.
 
 ## Playwright example (your app on localhost)
 
@@ -51,6 +51,9 @@ Prefer a fixture? `npm i -D @usehumanless/playwright` gives every test an auto-d
 | `listIdentities({ status?, limit?, cursor? })` | `GET /v1/identities`: the identities this key can use, newest first. |
 | `createKey({ agent_name?, scope?, identity_ids?, permissions?, expires_at? })` / `listKeys()` / `revokeKey(id)` | Scoped keys for agents: limit a key to specific identities and to `read` + `totp`. Needs your full account key. The new `key` is shown once. |
 | `audit({ identityId?, action?, since?, until?, limit?, cursor? })` | `GET /v1/audit`: who read which code, when, over REST/MCP/dashboard. Codes and bodies are never logged. |
+| `identity(id).logins.save(origin, { username?, password?, notes? })` / `.generatePassword(origin)` / `.get(origin)` / `.list()` / `.delete(origin)` | Saved logins: the username and password an identity uses on a site. `generatePassword` stores a strong password and returns it once. `get` returns the password and needs the `secrets` permission. |
+| `identity(id).sessions.save(origin, await context.storageState())` / `.load(origin)` / `.get(origin)` / `.list()` / `.delete(origin)` | Saved browser sessions (Playwright `storageState`, at most 512 KB). `load` returns the state or `null`, for `browser.newContext({ storageState })`; it needs the `secrets` permission. Saved logins and sessions end with their identity. |
+| `passkeys(identityId).register(options, origin)` / `.assert(options, origin, { credentialId? })` / `.list()` / `.delete(passkeyId)` | Passkeys (WebAuthn) for your own apps, or apps you have permission to test: Humanless is the authenticator and keeps the private key. `options` is what the page passes to `navigator.credentials.create/get` (JSON form), `origin` the page origin; `.response` is what the page gets back. Same as `registerPasskey` / `assertPasskey` / `listPasskeys` / `deletePasskey`. |
 
 Errors throw `HumanlessError` with `status`, `code` (for example `unauthorized`, `credits_exhausted`, `rate_limited`, `identity_ended`), `retryAfterSeconds` and `details`. `err.isForbidden` is true when the key lacks a permission (`details.required_permission`); don't retry with the same key. A wait that runs out of time throws `HumanlessTimeoutError` (status 408).
 
@@ -72,6 +75,38 @@ npx humanless delete "$ID"
 
 `--since` accepts `now`, Unix ms or seconds, or a relative value like `-30s`. Errors go to stderr as JSON with a `hint` field that says what to do next. Exit codes: 0 ok, 1 API error, 2 usage, 3 timeout.
 
+## Local development: `npx humanless dev`
+
+A local mail catcher with the same API as Humanless, so you can use Humanless from day one without an account or network, and run the same tests against the real service in CI.
+
+```bash
+npx humanless dev
+#   Inbox  http://localhost:4010        (web view of every caught email)
+#   API    http://localhost:4010/v1     (any API key works locally)
+#   SMTP   localhost:2525               (no TLS, any AUTH; mail to any address is accepted)
+```
+
+1. **Point your app's SMTP at `localhost:2525`** (for example `SMTP_HOST=localhost SMTP_PORT=2525`, no TLS, no credentials needed; any user/password is accepted if your mailer insists).
+2. **Point the SDK at the catcher** with two environment variables. Your test code does not change:
+
+```bash
+export HUMANLESS_BASE_URL=http://localhost:4010
+export HUMANLESS_API_KEY=hl_dev_local   # any value works locally; hl_dev_ keeps it obviously fake
+```
+
+```ts
+const hl = new Humanless({ apiKey: process.env.HUMANLESS_API_KEY! }); // reads HUMANLESS_BASE_URL
+const id = await hl.createIdentity();          // { email: "hl-k3j9x2m1qa@humanless.local", ... }
+// ...your app sends its verification email to id.email over SMTP...
+const { code } = await hl.waitForCode({ identityId: id.identity_id, since });
+```
+
+In CI, leave `HUMANLESS_BASE_URL` unset and set `HUMANLESS_API_KEY` to a real `hl_live_` key: the same test hits api.usehumanless.com. The Python SDK (`HUMANLESS_BASE_URL`), the CLI and `@usehumanless/playwright` honour the same variables.
+
+What it covers: `POST/GET /v1/identities`, `GET/DELETE /v1/identities/:id`, `GET /v1/identities/:id/wait` (long-poll with `408` rounds, `since`, and the SSE variant) and `GET /v1/identities/:id/totp`, with the same status codes and JSON shapes. Codes and magic links are extracted by the same parser the hosted API uses. Email and TOTP only: there are no phone numbers locally (`channels: ["sms"]` answers `400 sms_not_available_locally`), and API keys, the audit log and imported authenticators answer `501 not_available_locally`. Everything is kept in memory until you stop it.
+
+Options: `--port 4010`, `--smtp-port 2525`, `--domain humanless.local` (addresses for new identities; mail to any domain is accepted), `--host 0.0.0.0` (reach it from Docker containers; default is localhost only), `-q` (don't log each email). `HUMANLESS_DEV_PORT` and `HUMANLESS_DEV_SMTP_PORT` work too.
+
 ## MCP (for agents driving a browser)
 
 Remote MCP server: `https://api.usehumanless.com/mcp` (streamable HTTP, `Authorization: Bearer $HUMANLESS_API_KEY`). Tools: `create_verification_identity`, `wait_for_verification_code`, `get_totp_code`, `delete_verification_identity`.
@@ -82,6 +117,6 @@ claude mcp add --transport http humanless https://api.usehumanless.com/mcp --hea
 
 `npx humanless init` writes the equivalent config for Cursor (`.cursor/mcp.json`), VS Code (`.vscode/mcp.json`, prompts for the key), Codex (`~/.codex/config.toml`) and Windsurf. Configs reference the environment variable; the key itself is only written to `.env`, which is added to `.gitignore`.
 
-SMS (dedicated US numbers) is coming soon; email and TOTP work today.
+Email and TOTP work today; SMS comes later as an add-on.
 
 Docs: https://usehumanless.com/docs · LLM-readable docs: https://usehumanless.com/llms.txt · License: MIT

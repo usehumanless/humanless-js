@@ -83,7 +83,9 @@ Errors are JSON: `{ "error": { "code", "message", "details"? } }`.
 
 - `401 unauthorized`: missing or wrong key. Ask the user to set `HUMANLESS_API_KEY`.
 - `402 credits_exhausted`: no credits left. Do not retry; ask the account owner to top up or subscribe (`error.details.billing_url`).
-- `402 payment_required` / `sms_quota_exceeded`: SMS needs a paid plan or credits (SMS is coming soon). Use email or TOTP instead.
+- `402 email_quota_exceeded`: the plan's included emails are used up and credits can't pay; mail keeps arriving but new identities are refused. Reuse an identity or ask the owner to top up or upgrade.
+- `429 plan_limit`: the plan's limit on identities active at once. Delete finished identities, then retry; or ask the owner to upgrade.
+- `402 payment_required` / `sms_quota_exceeded`: SMS is not available yet (a later add-on). Use email or TOTP instead.
 - `404 not_found`: wrong `identity_id` or a different API key.
 - `408 timeout`: nothing arrived yet; wait again.
 - `410 identity_ended`: deleted or expired; create a new identity.
