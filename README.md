@@ -69,7 +69,7 @@ npx humanless doctor   # checks the key, then creates and deletes one email iden
 
 Agents that drive a browser can use the remote MCP server at `https://api.usehumanless.com/mcp`. See [usehumanless/mcp](https://github.com/usehumanless/mcp) and the [MCP docs](https://usehumanless.com/docs/mcp?utm_source=gh-humanless-js&utm_medium=readme).
 
-Email and TOTP (including imported authenticators) work today. SMS comes later as an add-on.
+Email, TOTP (including imported authenticators) and dedicated US SMS numbers ($5/number/30 days + $0.10/SMS, or Builder $49/month) all work today.
 
 ### Local development
 
