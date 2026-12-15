@@ -19,7 +19,7 @@
  * the browser (WebAuthn.addCredential needs the private key), so they would have to leave Humanless; it only exists in
  * Chromium; and it can't call out to a remote signer. The init-script bridge works in Chromium, Firefox and WebKit.
  *
- * For your own apps, or apps you have permission to test.
+ * For accounts you own or are authorized to use.
  */
 import type { BrowserContext, Page } from "@playwright/test";
 import { HumanlessError, type Humanless } from "humanless";

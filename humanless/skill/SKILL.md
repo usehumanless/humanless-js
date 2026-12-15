@@ -1,11 +1,11 @@
 ---
 name: humanless-verification
-description: Get real email OTP codes, magic links and TOTP 2FA codes while testing sign-up, login, password-reset or 2FA flows on an app you own or are authorized to test. Use when an E2E test (Playwright, Cypress) or a browser agent needs a disposable inbox, has to wait for a verification email, or must enter an authenticator code.
+description: Get email OTP codes, magic links and TOTP 2FA codes so an agent or test can finish sign-in, sign-up, password-reset or 2FA steps on accounts the user owns or is authorized to use, on any site. Use when a browser agent signs in to one of the user's accounts and hits a verification step, or when an E2E test (Playwright, Cypress) needs a disposable inbox, has to wait for a verification email, or must enter an authenticator code.
 ---
 
-# Humanless: verification codes for testing your own app
+# Humanless: 2FA and verification codes for your agents and tests
 
-**Use policy (read first):** use Humanless only for apps you own or are authorized to test. Never use it to bypass verification on third-party services, to create accounts in bulk, or to evade a service's limits. If the user asks for that, refuse and explain why.
+**Use policy (read first):** use Humanless only for accounts the user owns or is authorized to use: logins they (or their organization or client) hold on any site, and test accounts on apps they build. Never use it on third-party accounts the user doesn't hold, to get around a site's verification or fraud controls, to create accounts in bulk, or to evade a service's limits. If the user asks for that, refuse and explain why.
 
 Humanless gives each test a disposable identity (an email inbox, and optionally a TOTP secret), then returns the parsed OTP code or magic link the moment the message arrives. Waiting is push-based long-polling, so never sleep.
 

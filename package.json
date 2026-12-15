@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/usehumanless/humanless-js.git"
   },
-  "homepage": "https://usehumanless.com/docs/sdk",
+  "homepage": "https://usehumanless.com/docs/sdk?utm_source=gh-humanless-js&utm_medium=package",
   "engines": {
     "node": ">=18"
   },

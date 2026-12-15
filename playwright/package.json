@@ -1,11 +1,17 @@
 {
   "name": "@usehumanless/playwright",
-  "version": "0.3.0",
-  "description": "Zero-config Playwright fixture for Humanless: a disposable email inbox per test (inbox.email, await inbox.code(), await inbox.link()) plus TOTP helpers, deleted after each test. For your own apps, or apps you have permission to test.",
+  "version": "0.3.1",
+  "description": "Zero-config Playwright fixture for Humanless: a disposable email inbox per test (inbox.email, await inbox.code(), await inbox.link()), TOTP helpers and dedicated US SMS numbers, deleted after each test. For test accounts you own or are authorized to use.",
   "keywords": [
     "otp",
     "2fa",
     "email-testing",
+    "email-otp",
+    "sms-otp",
+    "disposable-email",
+    "temporary-email",
+    "signup-testing",
+    "passwordless",
     "totp",
     "playwright",
     "e2e",
@@ -16,9 +22,11 @@
     "playwright-fixture",
     "fixture",
     "qa",
+    "mailosaur-alternative",
+    "mailslurp-alternative",
     "humanless"
   ],
-  "homepage": "https://usehumanless.com/docs/playwright",
+  "homepage": "https://usehumanless.com/docs/playwright?utm_source=npm-humanless-playwright&utm_medium=package",
   "bugs": {
     "url": "https://github.com/usehumanless/humanless-js/issues",
     "email": "hello@usehumanless.com"

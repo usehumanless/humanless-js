@@ -141,7 +141,7 @@ describe("identity commands", () => {
   it("prints help and version", async () => {
     const h = harness(api);
     expect(await h.exec("--help")).toBe(EXIT.ok);
-    expect(h.text()).toMatch(/authorized to test/);
+    expect(h.text()).toMatch(/authorized to use/);
     const v = harness(api);
     await v.exec("--version");
     expect(v.text()).toMatch(/^\d+\.\d+\.\d+\n$/);
@@ -196,7 +196,7 @@ describe("init", () => {
     const ws = JSON.parse(read(join(h.io.home, ".codeium/windsurf/mcp_config.json")));
     expect(ws.mcpServers.humanless.serverUrl).toBe("https://api.usehumanless.com/mcp");
     expect(read(join(c, ".claude/skills/humanless-verification/SKILL.md"))).toMatch(/^---\nname: humanless-verification\n/);
-    expect(read(join(c, "AGENTS.md"))).toMatch(/humanless:start[\s\S]*authorized to test[\s\S]*humanless:end/);
+    expect(read(join(c, "AGENTS.md"))).toMatch(/humanless:start[\s\S]*authorized to use[\s\S]*humanless:end/);
     expect(read(join(c, ".env"))).toBe(`HUMANLESS_API_KEY=${api.key}\n`);
     expect(statSync(join(c, ".env")).mode & 0o777).toBe(0o600);
     expect(read(join(c, ".gitignore"))).toBe(".env\n");

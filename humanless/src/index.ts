@@ -688,8 +688,8 @@ export class Humanless {
   }
 
   /**
-   * POST /v1/identities/:id/authenticators — enroll a TOTP authenticator (2FA) for an app you own or are
-   * authorized to test, from an otpauth:// URI, a base32 secret or a QR image. Returns the current code; the
+   * POST /v1/identities/:id/authenticators — enroll a TOTP authenticator (2FA) for an account you own or are
+   * authorized to use, from an otpauth:// URI, a base32 secret or a QR image. Returns the current code; the
    * secret is stored encrypted and never returned again. Needs the "totp" permission.
    */
   enrollAuthenticator(identityId: string, opts: EnrollAuthenticatorOptions): Promise<EnrolledAuthenticator> {
@@ -787,7 +787,7 @@ export class Humanless {
   // ---- saved logins and browser sessions (docs: https://usehumanless.com/docs/saved-logins) ----------
 
   /**
-   * Saved logins and browser sessions of one identity, for your own apps or apps you have permission to test:
+   * Saved logins and browser sessions of one identity, for accounts you own or are authorized to use:
    *
    *   const me = hl.identity(id.identity_id);
    *   const { password } = await me.logins.generatePassword("https://app.example.com", { username: id.email! });

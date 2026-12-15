@@ -5,9 +5,9 @@
 [![CI](https://github.com/usehumanless/humanless-js/actions/workflows/ci.yml/badge.svg)](https://github.com/usehumanless/humanless-js/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Humanless](https://usehumanless.com) is a verification inbox API for E2E tests and AI agents. Each test gets a disposable email inbox (and, if you want, a TOTP secret). Humanless returns the parsed OTP code or magic link as soon as the message arrives. The wait is push-based, so there are no sleep loops.
+[Humanless](https://usehumanless.com/?utm_source=gh-humanless-js&utm_medium=readme) gets your agents past 2FA on your accounts, on any site: give an agent its own authenticator (TOTP), inbox and forwarded SMS for the logins it uses. It also gives each E2E test a disposable email inbox (and, if you want, a TOTP secret). Humanless returns the parsed OTP code or magic link as soon as the message arrives. The wait is push-based, so there are no sleep loops.
 
-> **Use policy.** Use Humanless only for apps you own or are authorized to test. Never use it to bypass verification on third-party services or to create accounts in bulk. See the [Terms](https://usehumanless.com/terms).
+> **Use policy.** Use Humanless only for accounts you own or are authorized to use. Never use it on accounts that aren't yours, to get around a site's verification, or to create accounts in bulk. See the [Terms](https://usehumanless.com/terms).
 
 | Package | What it is |
 | --- | --- |
@@ -23,7 +23,7 @@ npm i -D humanless                    # SDK + CLI
 npm i -D @usehumanless/playwright     # optional Playwright fixture
 ```
 
-Get an API key (`hl_live_...`) at https://api.usehumanless.com/app and set it as `HUMANLESS_API_KEY`. Pay as you go from prepaid credits ($0.06 per identity, $0.75 per 1,000 emails, top-ups from $10) or a Starter / Team / Scale plan from $17/month. See [pricing](https://usehumanless.com/pricing.md).
+Get an API key (`hl_live_...`) at https://app.usehumanless.com/?utm_source=gh-humanless-js&utm_medium=readme and set it as `HUMANLESS_API_KEY`. Pay as you go from prepaid credits ($0.06 per identity, $0.75 per 1,000 emails, top-ups from $10) or a Starter / Team / Scale plan from $17/month. See [pricing](https://usehumanless.com/pricing.md).
 
 ## Quickstart
 
@@ -67,7 +67,7 @@ npx humanless init     # MCP config for Claude Code, Cursor, VS Code, Codex, Win
 npx humanless doctor   # checks the key, then creates and deletes one email identity
 ```
 
-Agents that drive a browser can use the remote MCP server at `https://api.usehumanless.com/mcp`. See [usehumanless/mcp](https://github.com/usehumanless/mcp) and the [MCP docs](https://usehumanless.com/docs/mcp).
+Agents that drive a browser can use the remote MCP server at `https://api.usehumanless.com/mcp`. See [usehumanless/mcp](https://github.com/usehumanless/mcp) and the [MCP docs](https://usehumanless.com/docs/mcp?utm_source=gh-humanless-js&utm_medium=readme).
 
 Email and TOTP (including imported authenticators) work today. SMS comes later as an add-on.
 
@@ -86,9 +86,9 @@ To release, bump `version` in the package's `package.json` and in `humanless/src
 
 ## Links
 
-- Docs: https://usehumanless.com/docs
-- SDK reference: https://usehumanless.com/docs/sdk
-- Playwright guide: https://usehumanless.com/docs/playwright
+- Docs: https://usehumanless.com/docs?utm_source=gh-humanless-js&utm_medium=readme
+- SDK reference: https://usehumanless.com/docs/sdk?utm_source=gh-humanless-js&utm_medium=readme
+- Playwright guide: https://usehumanless.com/docs/playwright?utm_source=gh-humanless-js&utm_medium=readme
 - LLM-readable docs: https://usehumanless.com/llms.txt
 - Agent skill: [usehumanless/skills](https://github.com/usehumanless/skills)
 - Support: hello@usehumanless.com

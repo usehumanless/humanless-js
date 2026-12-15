@@ -12,7 +12,7 @@ export const KEY_PREFIX = "hl_live_";
 export const DASHBOARD_URL = "https://api.usehumanless.com/app";
 export const DOCS_URL = "https://usehumanless.com/docs";
 export const USE_POLICY =
-  "Use Humanless only for apps you own or are authorized to test. Never use it to bypass verification on third-party services or to create accounts in bulk.";
+  "Use Humanless only for accounts you own or are authorized to use (including test accounts on apps you build). Never use it on accounts that aren't yours, to get around a site's verification, or to create accounts in bulk.";
 
 export type ClientId = "claude" | "cursor" | "vscode" | "codex" | "windsurf";
 export const ALL_CLIENTS: ClientId[] = ["claude", "cursor", "vscode", "codex", "windsurf"];

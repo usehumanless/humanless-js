@@ -90,7 +90,7 @@ export const HINTS: Record<string, string> = {
   timeout: "Nothing arrived before the deadline. Check the app actually sent to this address, then run `humanless wait` again (with the same --since).",
 };
 
-const HELP = `humanless ${VERSION} - verification codes for testing apps you own
+const HELP = `humanless ${VERSION} - 2FA and verification codes for your agents and tests, on accounts you own or are authorized to use
 
 Usage: npx humanless <command> [options]
 

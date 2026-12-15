@@ -2,7 +2,7 @@
 
 **A zero-config Playwright fixture: every test gets a disposable email inbox. `await inbox.code()` returns the parsed OTP code, `await inbox.link()` returns the magic link, and the inbox is deleted after the test, pass or fail.**
 
-> For your own apps, or apps you have permission to test. Never use Humanless to bypass verification on third-party services or to create accounts in bulk.
+> For test accounts you own or are authorized to use. Never use Humanless on accounts that aren't yours, to get around a site's verification, or to create accounts in bulk.
 
 ```bash
 npm i -D @usehumanless/playwright
@@ -66,7 +66,7 @@ Both skip a code with 3 s or less left in its window, so the code is still valid
 
 ## Saved logins and sessions
 
-Sign in once, then skip the sign-in form (for your own apps, or apps you have permission to test):
+Sign in once, then skip the sign-in form (for accounts you own or are authorized to use):
 
 ```ts
 test("sign up, then come back signed in", async ({ browser, context, page, inbox }) => {
@@ -107,7 +107,7 @@ test("sign up and sign in with a passkey", async ({ page, inbox }) => {
 - `installPasskeys(pageOrContext, { humanless, identityId })` outside the fixture; `bridge.use(otherIdentityId)` switches users. Direct API calls: `inbox.passkeys.register(options, origin)` / `.assert(options, origin)`.
 - `localhost` works as the RP ID over plain `http://localhost`. Cross-origin iframes are not supported.
 
-For your own apps, or apps you have permission to test.
+For accounts you own or are authorized to use.
 
 ## Using your own `test.extend`
 
@@ -159,6 +159,14 @@ With the [`usehumanless/setup-humanless`](https://github.com/usehumanless/setup-
 
 Nothing breaks: `identity`, `newIdentity`, `bindIdentity` and the options work as before. `inbox`, `newInbox`, `toInbox`, `humanlessFixtures` and the TOTP helpers are new.
 
-Email and TOTP work today; SMS is not available yet.
+Email, TOTP and dedicated receive-only US SMS numbers ($5/number/30 days + $0.10/SMS PAYG, or Builder $49/month) are live today. Pass `identityOptions: { channels: ["sms"] }` or use the `humanless` client fixture for SMS tests.
 
-Docs: https://usehumanless.com/docs/playwright · License: MIT
+## How it compares
+
+Humanless focuses on the verification step: parsed OTP codes and magic links from one wait call, TOTP (including importing an existing authenticator), and dedicated US SMS numbers. It's free for 25 email/TOTP identities a month.
+
+- Need sending, email previews or deliverability? MailSlurp or Mailosaur fit better. See [Humanless vs MailSlurp](https://usehumanless.com/compare/mailslurp-alternative?utm_source=npm-humanless-playwright&utm_medium=readme) and [Humanless vs Mailosaur](https://usehumanless.com/compare/mailosaur-alternative?utm_source=npm-humanless-playwright&utm_medium=readme).
+- Only capturing your own app's mail locally? Mailpit is free.
+- All tools side by side: https://usehumanless.com/compare/email-testing-tools?utm_source=npm-humanless-playwright&utm_medium=readme
+
+Docs: https://usehumanless.com/docs/playwright?utm_source=npm-humanless-playwright&utm_medium=readme · License: MIT

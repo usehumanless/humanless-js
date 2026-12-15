@@ -13,7 +13,7 @@
  * Passkeys: `await inbox.passkeys.install(page)` answers the page's navigator.credentials.create()/get() with the
  * identity's passkey (src/passkeys.ts).
  *
- * Zero config: reads HUMANLESS_API_KEY. For your own apps, or apps you have permission to test.
+ * Zero config: reads HUMANLESS_API_KEY. For test accounts you own or are authorized to use.
  */
 import { appendFileSync } from "node:fs";
 import {
