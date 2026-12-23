@@ -1,7 +1,7 @@
 {
   "name": "@usehumanless/playwright",
   "version": "0.3.1",
-  "description": "Zero-config Playwright fixture for Humanless: a disposable email inbox per test (inbox.email, await inbox.code(), await inbox.link()), TOTP helpers and dedicated US SMS numbers, deleted after each test. For test accounts you own or are authorized to use.",
+  "description": "Playwright fixtures for isolated browser identities, email and SMS verification, TOTP, passkeys and saved sessions on authorized accounts.",
   "keywords": [
     "otp",
     "2fa",

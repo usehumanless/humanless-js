@@ -1,7 +1,7 @@
 {
   "name": "humanless",
   "version": "0.3.2",
-  "description": "Your agents get past 2FA on your accounts, any site: authenticator (TOTP), email and dedicated US SMS codes (or forwarded SMS), parsed in one call. SDK + `npx humanless` CLI + MCP setup. Also for E2E tests.",
+  "description": "TypeScript SDK and CLI for authorized AI agent sign-ins with email, SMS, TOTP, passkeys, saved logins and browser sessions.",
   "keywords": [
     "2fa",
     "mfa",
