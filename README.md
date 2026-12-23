@@ -5,7 +5,9 @@
 [![CI](https://github.com/usehumanless/humanless-js/actions/workflows/ci.yml/badge.svg)](https://github.com/usehumanless/humanless-js/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Humanless](https://usehumanless.com/?utm_source=gh-humanless-js&utm_medium=readme) gets your agents past 2FA on your accounts, on any site: give an agent its own authenticator (TOTP), inbox and forwarded SMS for the logins it uses. It also gives each E2E test a disposable email inbox (and, if you want, a TOTP secret). Humanless returns the parsed OTP code or magic link as soon as the message arrives. The wait is push-based, so there are no sleep loops.
+Use [Humanless](https://usehumanless.com/docs/sdk?utm_source=github-js&utm_medium=readme) to manage authorized agent sign-ins with email, SMS, TOTP, passkeys and saved browser sessions.
+
+Choose [the SDK](humanless/) for a recurring job or [the Playwright fixture](playwright/) for isolated browser contexts. Start with the [free sandbox](https://api.usehumanless.com/demo?via=github-js) to try the workflow with synthetic data.
 
 > **Use policy.** Use Humanless only for accounts you own or are authorized to use. Never use it on accounts that aren't yours, to get around a site's verification, or to create accounts in bulk. See the [Terms](https://usehumanless.com/terms).
 

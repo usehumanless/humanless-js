@@ -1,17 +1,34 @@
 # humanless
 
-**Your agents get past 2FA on your accounts — any site.** Humanless gives each login your agent uses a code source it can read: an authenticator secret (TOTP), an email inbox, or SMS codes (dedicated receive-only US numbers, or forwarded from a number you own). One call returns the parsed code or magic link the moment it arrives. QA and E2E tests of your sign-up and login flows use the same calls.
+Manage an AI agent's identity across browser runs. Use email, SMS, TOTP or passkeys for sign-in, then reuse saved sessions for recurring work.
+
+[Try the sandbox without an account](https://api.usehumanless.com/demo?via=npm-humanless) · [Get an API key](https://app.usehumanless.com/signup?utm_source=npm-humanless&utm_medium=readme) · [Read the SDK guide](https://usehumanless.com/docs/sdk?utm_source=npm-humanless&utm_medium=readme)
 
 > Use Humanless only for accounts you own or are authorized to use. Never use it on accounts that aren't yours, to get around a site's verification, or to create accounts in bulk.
 
 Zero dependencies. Node 18+, Deno, Bun and browsers (anything with `fetch`). Includes the `humanless` CLI.
 
 ```bash
-npm i -D humanless
+npm i humanless
 npx humanless init      # MCP config for Claude Code, Cursor, VS Code, Codex, Windsurf + .env + agent skill
 ```
 
-Get an API key at https://app.usehumanless.com/?utm_source=npm-humanless&utm_medium=readme (pay as you go from $10 of credits, or plans from $17/month; [pricing](https://usehumanless.com/pricing.md)) and set `HUMANLESS_API_KEY`.
+Set `HUMANLESS_API_KEY` in your server environment. [Free accounts](https://usehumanless.com/pricing.md) include 25 email or TOTP identities per month. Dedicated SMS numbers are billed separately.
+
+## Does this job need a new sign-in?
+
+For a scheduled invoice export, check for a saved session on the exact portal origin. The SDK lists session metadata without loading cookies.
+
+```ts
+import { Humanless } from "humanless";
+
+const hl = new Humanless({ apiKey: process.env.HUMANLESS_API_KEY! });
+const sessions = await hl.listSessions(process.env.HUMANLESS_IDENTITY_ID!);
+const saved = sessions.some(s => s.origin === "https://portal.example.org");
+console.log(saved ? "Check saved session" : "Ask owner to connect");
+```
+
+The portal may have revoked an existing session. Verify the signed-in state before doing work. [Session handling](https://usehumanless.com/docs/saved-logins) · [Owner approval](https://usehumanless.com/docs/approvals)
 
 ## Playwright example (your app on localhost)
 

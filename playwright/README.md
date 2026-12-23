@@ -1,12 +1,14 @@
 # @usehumanless/playwright
 
-**A zero-config Playwright fixture: every test gets a disposable email inbox. `await inbox.code()` returns the parsed OTP code, `await inbox.link()` returns the magic link, and the inbox is deleted after the test, pass or fail.**
+Give each Playwright worker an isolated identity for email, SMS, TOTP and passkey workflows. The default inbox is temporary and cleaned up after the run.
+
+[Try the free sandbox](https://api.usehumanless.com/demo?via=npm-playwright) · [Set up a browser workflow](https://usehumanless.com/docs/playwright?utm_source=npm-playwright&utm_medium=readme) · [Reuse a saved session](#saved-logins-and-sessions)
 
 > For test accounts you own or are authorized to use. Never use Humanless on accounts that aren't yours, to get around a site's verification, or to create accounts in bulk.
 
 ```bash
 npm i -D @usehumanless/playwright
-export HUMANLESS_API_KEY=hl_live_...   # https://api.usehumanless.com/app
+export HUMANLESS_API_KEY=hl_live_...   # https://app.usehumanless.com/signup?utm_source=npm-playwright&utm_medium=readme
 ```
 
 No key yet? A free 1-hour sandbox key (no account) works with the [Acme demo app](https://api.usehumanless.com/demo/acme):
